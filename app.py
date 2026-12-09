@@ -1,18 +1,14 @@
 from pathlib import Path
 import sys
 
-import joblib
 import streamlit as st
 
 
 ROOT_DIR = Path(__file__).resolve().parent
 TRAINING_DIR = ROOT_DIR / "training"
-MODELS_DIR = ROOT_DIR / "saved_models"
-SENTIMENT_MODEL_PATH = MODELS_DIR / "model_sentimen.joblib"
-EMOTION_MODEL_PATH = MODELS_DIR / "model_emosi.joblib"
-
 sys.path.insert(0, str(TRAINING_DIR))
-from ml_utils import preprocess
+
+from hierarchical_prediction import predict_review
 
 
 st.set_page_config(
@@ -21,26 +17,10 @@ st.set_page_config(
     layout="centered",
 )
 
-
-@st.cache_resource
-def load_models():
-    return (
-        joblib.load(SENTIMENT_MODEL_PATH),
-        joblib.load(EMOTION_MODEL_PATH),
-    )
-
-
-def predict(model, text):
-    prediction = model.predict([text])[0]
-    probabilities = model.predict_proba([text])[0]
-    confidence = probabilities[list(model.classes_).index(prediction)]
-    return str(prediction), float(confidence)
-
-
 st.title("Analisis Sentimen & Emosi")
 st.write(
-    "Masukkan ulasan produk dalam Bahasa Indonesia untuk melihat prediksi "
-    "sentimen dan emosi."
+    "Prediksi emosi dibatasi berdasarkan sentimen: Positive → Happy/Love; "
+    "Negative → Anger/Fear/Sadness."
 )
 
 with st.form("review_form"):
@@ -49,47 +29,43 @@ with st.form("review_form"):
         placeholder="Contoh: Barang bagus banget, pengiriman cepat dan penjual ramah.",
         height=140,
     )
+    rating_option = st.selectbox(
+        "Customer Rating (opsional)", ["Tidak diberikan", 1, 2, 3, 4, 5]
+    )
     submitted = st.form_submit_button(
-        "Analisis ulasan",
-        type="primary",
-        use_container_width=True,
+        "Analisis ulasan", type="primary", use_container_width=True
     )
 
 if submitted:
-    if not review.strip():
-        st.warning("Masukkan teks ulasan terlebih dahulu.")
+    rating = None if rating_option == "Tidak diberikan" else int(rating_option)
+    try:
+        result = predict_review(review, rating=rating)
+    except (FileNotFoundError, ValueError) as exc:
+        st.warning(str(exc))
         st.stop()
-
-    if not SENTIMENT_MODEL_PATH.is_file() or not EMOTION_MODEL_PATH.is_file():
-        st.error(
-            "File model tidak ditemukan. Pastikan model_sentimen.joblib dan "
-            "model_emosi.joblib tersedia di folder saved_models."
-        )
-        st.stop()
-
-    cleaned_review = preprocess(review)
-    if not cleaned_review:
-        st.warning("Teks ulasan tidak memiliki kata yang dapat dianalisis.")
-        st.stop()
-
-    sentiment_model, emotion_model = load_models()
-    sentiment, sentiment_confidence = predict(sentiment_model, cleaned_review)
-    emotion, emotion_confidence = predict(emotion_model, cleaned_review)
 
     st.subheader("Hasil prediksi")
     sentiment_column, emotion_column = st.columns(2)
-
     with sentiment_column:
         with st.container(border=True):
-            st.metric("Sentimen", sentiment)
-            st.progress(sentiment_confidence)
-            st.caption(f"Keyakinan model: {sentiment_confidence:.1%}")
-
+            st.metric("Sentimen", result["sentiment"])
+            st.progress(result["confidence_sentiment"])
+            st.caption(f"Confidence: {result['confidence_sentiment']:.1%}")
     with emotion_column:
         with st.container(border=True):
-            st.metric("Emosi", emotion)
-            st.progress(emotion_confidence)
-            st.caption(f"Keyakinan model: {emotion_confidence:.1%}")
+            st.metric("Emosi", result["emotion"])
+            st.progress(result["confidence_emotion"])
+            st.caption(f"Confidence: {result['confidence_emotion']:.1%}")
+
+    st.metric("Confidence keseluruhan", f"{result['confidence']:.1%}")
+    if result["status"] == "Ambigu / Perlu Review":
+        st.warning(result["status"])
+        if result["rating_conflict"]:
+            st.caption("Rating tidak selaras dengan sentimen yang diprediksi.")
+        if "confidence_below_0.60" in result["review_reasons"]:
+            st.caption("Confidence prediksi di bawah 0.60.")
+    else:
+        st.success("Status: OK")
 
     with st.expander("Lihat teks setelah preprocessing"):
-        st.write(cleaned_review)
+        st.write(result["preprocessed_text"])

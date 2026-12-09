@@ -15,7 +15,7 @@ SLANG = {  'yg': 'yang', 'ga': 'tidak', 'gak': 'tidak', 'gk': 'tidak', 'nggak': 
     'blm': 'belum', 'brg': 'barang', 'brng': 'barang', 'bs': 'bisa', 'bisa2': 'bisa',
     'tp': 'tapi', 'tpi': 'tapi', 'klo': 'kalau', 'kl': 'kalau', 'kalo': 'kalau',
     'sy': 'saya', 'aku': 'saya', 'aq': 'saya', 'gw': 'saya', 'gue': 'saya',
-    'km': 'kamu', 'lu': 'kamu', 'lo': 'kamu', 'sis': 'kakak', 'gan': 'juragan', 'min': 'admin',
+    'km': 'kamu', 'lu': 'kamu', 'lo': 'kamu', 'sis': 'kakak', 'min': 'admin',
     'ok': 'oke', 'oke': 'oke', 'sip': 'bagus', 'mantap': 'bagus', 'mantul': 'bagus',
     'good': 'bagus', 'nice': 'bagus', 'best': 'terbaik', 'bad': 'buruk', 'zonk': 'buruk',
     'ori': 'original', 'kw': 'palsu', 'fake': 'palsu', 'real': 'asli', 'pict': 'gambar',
@@ -25,7 +25,8 @@ SLANG = {  'yg': 'yang', 'ga': 'tidak', 'gak': 'tidak', 'gk': 'tidak', 'nggak': 
     'wrap': 'bungkus', 'seller': 'penjual', 'penjualnya': 'penjual', 'toko': 'penjual',
     'respon': 'tanggapan', 'fast': 'cepat', 'slow': 'lambat', 'ramah': 'baik',
     'puas': 'puas', 'kecewa': 'kecewa', 'nyesel': 'menyesal', 'rugi': 'rugi',
-    'rekomen': 'rekomendasi', 'recommended': 'rekomendasi', 'rekomended': 'rekomendasi',
+    'rekomen': 'rekomendasi', 'rekomend': 'rekomendasi', 'recommended': 'rekomendasi', 'rekomended': 'rekomendasi',
+    'dk': 'di',
     'worth': 'layak', 'price': 'harga', 'murah': 'murah', 'mahal': 'mahal',
     'hrg': 'harga', 'kualitas': 'kualitas', 'kwlitas': 'kualitas', 'bhn': 'bahan',
     'bgs': 'bagus', 'jlk': 'jelek', 'ancur': 'hancur', 'rusak': 'rusak', 'pecah': 'pecah',
@@ -68,6 +69,8 @@ SLANG = {  'yg': 'yang', 'ga': 'tidak', 'gak': 'tidak', 'gk': 'tidak', 'nggak': 
 
 
 def bersihkan(teks):
+    # Lindungi singkatan teknis GaN bila ditulis bersama kepanjangannya.
+    teks = re.sub(r"\bgan\b(?=\s*\(\s*gallium\s+nitride\s*\))", " ", teks, flags=re.IGNORECASE)
     teks = teks.casefold()
     teks = re.sub(r"[^a-z\s]", " ", teks)       # hanya huruf dan spasi
     teks = re.sub(r"(.)\1{2,}", r"\1", teks)    # "baguuus" -> "bagus"
@@ -77,7 +80,14 @@ def bersihkan(teks):
 
 
 def normalisasi(teks):
-    return " ".join(SLANG.get(k, k) for k in teks.split())
+    teks = " ".join(SLANG.get(k, k) for k in teks.split())
+    # Idiom ini menyatakan rekomendasi positif meskipun memuat kata "rugi" dan negasi.
+    teks = re.sub(
+        r"\brugi\s+kalau\s+tidak\s+beli\b",
+        "bagus rekomendasi beli",
+        teks,
+    )
+    return teks
 
 
 def hapus_stopword(teks):

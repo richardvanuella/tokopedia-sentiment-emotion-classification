@@ -1,0 +1,37 @@
+{
+  "method": "Cascaded/Hierarchical Prediction",
+  "rows_after_conflict_cleanup": 5141,
+  "train_rows": 4112,
+  "test_rows": 1029,
+  "conflict_duplicate_groups_removed": 41,
+  "conflict_duplicate_rows_removed": 148,
+  "invalid_label_pairs_removed": 0,
+  "valid_pair_rate_before": 0.9718,
+  "valid_pair_rate_after": 1.0,
+  "comparison": [
+    {
+      "Target": "Sentiment",
+      "Metode": "Independen",
+      "Accuracy": 0.9495,
+      "Macro F1-Score": 0.9493
+    },
+    {
+      "Target": "Sentiment",
+      "Metode": "Cascaded/Hierarchical",
+      "Accuracy": 0.9495,
+      "Macro F1-Score": 0.9493
+    },
+    {
+      "Target": "Emotion",
+      "Metode": "Independen",
+      "Accuracy": 0.6365,
+      "Macro F1-Score": 0.6057
+    },
+    {
+      "Target": "Emotion",
+      "Metode": "Cascaded/Hierarchical",
+      "Accuracy": 0.6375,
+      "Macro F1-Score": 0.6069
+    }
+  ]
+}
