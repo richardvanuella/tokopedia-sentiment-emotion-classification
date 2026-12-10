@@ -69,12 +69,8 @@ SLANG = {  'yg': 'yang', 'ga': 'tidak', 'gak': 'tidak', 'gk': 'tidak', 'nggak': 
 
 
 def bersihkan(teks):
-    # Lindungi singkatan teknis GaN bila ditulis bersama kepanjangannya.
-    teks = re.sub(r"\bgan\b(?=\s*\(\s*gallium\s+nitride\s*\))", " ", teks, flags=re.IGNORECASE)
     teks = teks.casefold()
     teks = re.sub(r"[^a-z\s]", " ", teks)       # hanya huruf dan spasi
-    teks = re.sub(r"(.)\1{2,}", r"\1", teks)    # "baguuus" -> "bagus"
-    teks = re.sub(r"\btidak+\b", "tidak", teks) # "tidakk" -> "tidak" (opsi C)
     teks = re.sub(r"\s+", " ", teks).strip()
     return teks
 
